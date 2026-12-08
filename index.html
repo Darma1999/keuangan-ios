@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keuangan</title>
+<meta name="theme-color" content="#f3f5fa" id="metaTema">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Keuangan">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f3f5fa; --surface: #ffffff; --border: #e4e8f1; --text: #0f172a; --muted: #8a94a8;
+    --primary: #4f46e5; --primary-soft: #eef0ff; --expense: #e11d48;
+  }
+  body.gelap {
+    --bg: #0a0f1c; --surface: #121a2c; --border: #22304a; --text: #e6eaf2; --muted: #6f7c96;
+    --primary: #8b93ff; --primary-soft: #1d2244; --expense: #fb7185;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--text); }
+  body { display: flex; flex-direction: column; transition: background .25s ease; }
+  #wrap { position: relative; flex: 1; margin-top: env(safe-area-inset-top); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+  iframe.hide { visibility: hidden; }
+
+  #nav {
+    display: flex; background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 20px rgba(15, 23, 42, .05);
+    transition: background .25s ease;
+  }
+  #nav button {
+    flex: 1; border: 0; background: none; padding: 4px 0; font-size: 11.5px; font-weight: 700; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; font-family: inherit;
+  }
+  #nav .pil { width: 56px; height: 30px; border-radius: 999px; display: grid; place-items: center; transition: background .2s ease; }
+  #nav svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #nav button.on { color: var(--primary); }
+  #nav button.on .pil { background: var(--primary-soft); }
+  #nav button.kecil { flex: 0 0 56px; }
+
+  #msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; color: var(--muted); background: var(--bg); font-weight: 600; }
+  .btn { margin-top: 14px; padding: 11px 20px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; font-family: inherit; }
+
+  #setelan { position: fixed; inset: 0; background: rgba(8, 12, 24, .55); display: none; align-items: flex-end; z-index: 10; }
+  #setelan.tampil { display: flex; }
+  #setelan .sheet { width: 100%; background: var(--surface); border-radius: 22px 22px 0 0; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); }
+  #setelan h3 { margin: 0 0 6px; font-size: 17px; }
+  #setelan p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  #setelan label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  #setelan input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 15px; font-family: inherit; }
+  #setelan .aksi { display: flex; gap: 10px; margin-top: 16px; }
+  #setelan .aksi button { flex: 1; margin: 0; }
+  #setelan .abu { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  #setelan .grup { margin-bottom: 14px; }
+  #setelan .err { color: var(--expense); font-size: 12.5px; font-weight: 600; margin-top: 6px; display: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <iframe id="f-input" allow="geolocation; camera; clipboard-write"></iframe>
+  <iframe id="f-dashboard" class="hide" allow="geolocation; camera; clipboard-write"></iframe>
+  <iframe id="f-investasi" class="hide" allow="geolocation; camera; clipboard-write"></iframe>
+  <div id="msg"><div>Tidak ada koneksi internet.<br><button class="btn" onclick="muatUlang()">Coba lagi</button></div></div>
+</div>
+<nav id="nav">
+  <button id="b-input" class="on" onclick="buka('input')">
+    <span class="pil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>Catat</button>
+  <button id="b-dashboard" onclick="buka('dashboard')">
+    <span class="pil"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg></span>Dashboard</button>
+  <button id="b-investasi" onclick="buka('investasi')">
+    <span class="pil"><svg viewBox="0 0 24 24"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>Investasi</button>
+  <button class="kecil" onclick="bukaSetelan()" title="Pengaturan">
+    <span class="pil"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Atur</button>
+</nav>
+
+<div id="setelan" onclick="if (event.target === this) tutupSetelan()">
+  <div class="sheet">
+    <h3>Pengaturan</h3>
+    <p>Disimpan di HP ini saja.</p>
+    <div class="grup">
+      <label for="inLink">Link web app (Apps Script)</label>
+      <input type="url" id="inLink" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off">
+      <div class="err" id="errLink">Link harus berbentuk https://script.google.com/macros/s/…/exec</div>
+    </div>
+    <label for="inKunci">Kunci akses dashboard</label>
+    <input type="password" id="inKunci" placeholder="Kosongkan jika dashboard tidak dikunci" autocomplete="off">
+    <div class="aksi">
+      <button class="btn abu" onclick="tutupSetelan()">Batal</button>
+      <button class="btn" onclick="simpanSetelan()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Link bawaan web app. Bisa diganti dari menu Atur (tersimpan di HP).
+  var LINK_BAWAAN = '';
+  var TAB = ['input', 'dashboard', 'investasi'];
+  var aktif = 'input', dimuat = {}, sekarang = {};
+
+  function ambil(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function simpan(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var POLA_LINK = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[-\w]+\/exec$/;
+  function rapikanLink(u) { return String(u || '').trim().split('?')[0].split('#')[0].replace(/\/$/, ''); }
+  var BASE = rapikanLink(ambil('ck-link')) || LINK_BAWAAN;
+  function linkTab(h) {
+    if (h === 'input') return BASE + '?page';
+    var kunci = ambil('ck-kunci');
+    return BASE + '?page=' + h + (kunci ? '&key=' + encodeURIComponent(kunci) : '');
+  }
+
+  function setSrc(h, url) { document.getElementById('f-' + h).src = url; sekarang[h] = url; dimuat[h] = true; }
+  function muat(h) { setSrc(h, linkTab(h)); }
+  function tampil(h) {
+    aktif = h;
+    TAB.forEach(function (x) {
+      document.getElementById('f-' + x).classList.toggle('hide', x !== h);
+      document.getElementById('b-' + x).classList.toggle('on', x === h);
+    });
+  }
+  function buka(h) {
+    if (!BASE) { bukaSetelan(); return; }
+    var dari = aktif;
+    tampil(h);
+    // Dashboard dimuat ulang saat datang dari tab Catat (mungkin ada transaksi baru).
+    if (!dimuat[h] || (h === 'dashboard' && dari === 'input')) muat(h);
+  }
+
+  // Dipanggil oleh MainActivity saat halaman Apps Script membuka link lain
+  // (mis. tombol Investasi di Dashboard): dibuka di tab yang sesuai, tidak keluar ke browser.
+  window.bukaUrl = function (url) {
+    if (!BASE || rapikanLink(url) !== BASE) return; // hanya link web app ini
+    var page = null;
+    try { page = new URL(url).searchParams.get('page'); } catch (e) {}
+    var h = (page === null || page === '' || page === 'form') ? 'input' : (TAB.indexOf(page) > -1 ? page : aktif);
+    tampil(h);
+    setSrc(h, url);
+  };
+
+  // Pesan dari halaman (Tema.html): perkenalan, tema, dan link antar-halaman.
+  function terapkanTemaNav(gelap) {
+    document.body.classList.toggle('gelap', gelap);
+    document.getElementById('metaTema').setAttribute('content', gelap ? '#0a0f1c' : '#f3f5fa');
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || !d.ck) return;
+    if (d.ck === 'halo' && e.source) { try { e.source.postMessage({ ck: 'aplikasi' }, '*'); } catch (err) {} }
+    else if (d.ck === 'tema') { terapkanTemaNav(!!d.gelap); simpan('ck-tema-nav', d.gelap ? '1' : ''); }
+    else if (d.ck === 'buka' && d.url) { window.bukaUrl(String(d.url)); }
+  });
+  if (ambil('ck-tema-nav')) terapkanTemaNav(true);
+
+  function bukaSetelan() {
+    document.getElementById('inLink').value = BASE;
+    document.getElementById('inKunci').value = ambil('ck-kunci');
+    document.getElementById('errLink').style.display = 'none';
+    document.getElementById('setelan').classList.add('tampil');
+  }
+  function tutupSetelan() { if (BASE) document.getElementById('setelan').classList.remove('tampil'); }
+  function simpanSetelan() {
+    var link = rapikanLink(document.getElementById('inLink').value);
+    if (!POLA_LINK.test(link)) { document.getElementById('errLink').style.display = 'block'; return; }
+    var linkBerubah = link !== BASE;
+    BASE = link;
+    simpan('ck-link', link === LINK_BAWAAN ? '' : link);
+    simpan('ck-kunci', document.getElementById('inKunci').value.trim());
+    document.getElementById('setelan').classList.remove('tampil');
+    if (linkBerubah) { dimuat = {}; muat('input'); tampil('input'); }
+    else { dimuat = { input: dimuat.input }; if (aktif !== 'input') muat(aktif); }
+  }
+
+  function cekKoneksi() { document.getElementById('msg').style.display = navigator.onLine ? 'none' : 'flex'; }
+  function muatUlang() { cekKoneksi(); if (navigator.onLine && BASE) setSrc(aktif, sekarang[aktif] || linkTab(aktif)); }
+  window.addEventListener('online', muatUlang);
+  window.addEventListener('offline', cekKoneksi);
+  cekKoneksi();
+  if (BASE) muat('input'); else bukaSetelan();   // belum ada link: minta diisi dulu
+
+  // Tombol kembali Android: sub-halaman -> halaman utama tab -> Catat -> keluar.
+  var App = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App;
+  if (App) App.addListener('backButton', function () {
+    if (document.getElementById('setelan').classList.contains('tampil')) { tutupSetelan(); return; }
+    if (sekarang[aktif] && sekarang[aktif] !== linkTab(aktif)) muat(aktif);
+    else if (aktif !== 'input') buka('input');
+    else App.exitApp();
+  });
+</script>
+</body>
+</html>
